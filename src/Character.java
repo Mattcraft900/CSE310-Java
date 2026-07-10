@@ -68,6 +68,16 @@ public class Character {
         return mitigated;
     }
 
+    /**
+     * Damage that ignores defense and defend stance (e.g. Knight Shield Bash).
+     */
+    public int takeRawDamage(int amount) {
+        int dealt = Math.max(1, amount);
+        hp = Math.max(0, hp - dealt);
+        defending = false;
+        return dealt;
+    }
+
     public void heal(int amount) {
         hp = Math.min(maxHp, hp + amount);
     }

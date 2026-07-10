@@ -28,9 +28,10 @@ public class SaveManager {
             out.println("hp=" + player.getHp());
             out.println("attack=" + player.getAttack());
             out.println("defense=" + player.getDefense());
+            out.println("resource=" + player.getResource());
+            out.println("maxResource=" + player.getMaxResource());
             out.println("scene=" + player.getSceneId());
 
-            // Inventory as comma-separated list
             StringBuilder items = new StringBuilder();
             ArrayList<String> inv = player.getInventory();
             for (int i = 0; i < inv.size(); i++) {
@@ -41,7 +42,6 @@ public class SaveManager {
             }
             out.println("inventory=" + items);
 
-            // Flags
             for (Map.Entry<String, String> entry : flags.entrySet()) {
                 out.println("flag:" + entry.getKey() + "=" + entry.getValue());
             }
@@ -52,10 +52,6 @@ public class SaveManager {
         }
     }
 
-    /**
-     * Load a player from disk. Returns null if missing/corrupt.
-     * Story flags are loaded into a static side-channel via lastLoadedFlags.
-     */
     private static HashMap<String, String> lastLoadedFlags = new HashMap<>();
 
     public static HashMap<String, String> getLastLoadedFlags() {
@@ -100,6 +96,11 @@ public class SaveManager {
             int defense = Integer.parseInt(data.get("defense"));
             String scene = data.get("scene");
 
+            int maxResource = Integer.parseInt(data.getOrDefault("maxResource",
+                    String.valueOf(archetype.getStartMaxResource())));
+            int resource = Integer.parseInt(data.getOrDefault("resource",
+                    String.valueOf(maxResource)));
+
             ArrayList<String> inventory = new ArrayList<>();
             String invRaw = data.getOrDefault("inventory", "");
             if (!invRaw.isEmpty()) {
@@ -112,7 +113,8 @@ public class SaveManager {
             }
 
             lastLoadedFlags = flags;
-            return new Player(name, archetype, maxHp, hp, attack, defense, inventory, scene);
+            return new Player(name, archetype, maxHp, hp, attack, defense, inventory, scene,
+                    resource, maxResource);
         } catch (Exception e) {
             System.out.println("Save file looked weird: " + e.getMessage());
             return null;

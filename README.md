@@ -23,6 +23,15 @@ Instructions for using the software:
 1. Choose **New Game** from the main menu, enter a name, and pick an archetype (Knight / Mage / Rogue).
 2. Read each scene, pick numbered choices, and fight turn-based battles (Attack, Defend, Potion, Special).
 3. Save when prompted (writes `data/savegame.txt`), or use **Load Game** later to resume.
+4. Use **Practice Arena** to spar any enemy with a fresh fighter — handy for testing class matchups.
+
+### Archetypes and resources
+
+* **Knight** — high HP, no resource bar. Shield Bash costs HP and ignores enemy armor.
+* **Mage** — Mana (regenerates each round, persists between fights). Firebolt costs Mana.
+* **Rogue** — Stamina (smaller pool, slower regen, **refills every fight**). Backstab costs Stamina.
+
+Some enemies soft-favor a style (Armored Brute → Knight, Angry Imp → Mage, Regen Skulk → Rogue) but all three archetypes can win with Defend, potions, and good timing.
 
 ## Development Environment
 
@@ -43,7 +52,7 @@ I found these websites useful in developing this software:
 
 The following items I plan to fix, improve, and/or add to this project in the future:
 
-* [ ] More areas and enemy variety beyond the vertical slice
-* [ ] Load scene text from `data/story.txt` instead of hard-coding
-* [ ] Deeper inventory / equipment system
-* [ ] Balance pass across Knight / Mage / Rogue
+* [ ] More areas and dungeon structure beyond the vertical slice
+* [ ] Deeper inventory / equipment / shop system
+* [ ] Richer character creation (stat allocation, starting gear)
+* [ ] Further balance pass across Knight / Mage / Rogue matchups

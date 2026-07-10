@@ -25,20 +25,25 @@ public class Battle {
      * @return true if the player won, false if they were defeated
      */
     public boolean run() {
-        player.resetBattleFlags();
+        player.refillForBattle();
         System.out.println();
         System.out.println("*** BATTLE: " + player.getName() + " vs " + enemy.getName() + " ***");
+        System.out.println(enemy.getMatchupHint());
 
         while (player.isAlive() && enemy.isAlive()) {
             printStatus();
             boolean playerActed = playerTurn();
             if (!playerActed) {
-                continue; // invalid menu choice — retry without enemy turn
+                continue;
             }
             if (!player.isAlive() || !enemy.isAlive()) {
                 break;
             }
             enemyTurn();
+            if (!player.isAlive() || !enemy.isAlive()) {
+                break;
+            }
+            player.regenAfterRound();
         }
 
         System.out.println();
@@ -53,27 +58,39 @@ public class Battle {
 
     private void printStatus() {
         System.out.println();
-        System.out.println(player.getName() + " HP: " + player.getHp() + "/" + player.getMaxHp()
-                + "   |   " + enemy.getName() + " HP: " + enemy.getHp() + "/" + enemy.getMaxHp());
+        StringBuilder line = new StringBuilder();
+        line.append(player.getName()).append(" HP: ").append(player.getHp()).append("/")
+                .append(player.getMaxHp());
+        String label = player.getResourceLabel();
+        if (!label.isEmpty()) {
+            line.append("  ").append(label).append(": ").append(player.getResource())
+                    .append("/").append(player.getMaxResource());
+        }
+        line.append("   |   ").append(enemy.getName()).append(" HP: ")
+                .append(enemy.getHp()).append("/").append(enemy.getMaxHp());
+        System.out.println(line);
     }
 
     private boolean playerTurn() {
         System.out.println("1. Attack");
         System.out.println("2. Defend");
         System.out.println("3. Use Potion");
-        System.out.println("4. " + player.getSpecialName()
-                + (player.canUseSpecial() ? "" : " (used)"));
+        String specialLine = "4. " + player.getSpecialName() + " (" + player.specialCostHint() + ")";
+        if (!player.canUseSpecial()) {
+            specialLine += " [can't afford]";
+        }
+        System.out.println(specialLine);
         System.out.print("Your move: ");
 
         if (!input.hasNextLine()) {
-            System.out.println("(No more input — forfeiting.)");
+            System.out.println("(No more input - forfeiting.)");
             player.setHp(0);
             return true;
         }
         String choice = input.nextLine().trim();
 
         if (choice.equals("1")) {
-            int variance = rng.nextInt(5) - 2; // -2..+2
+            int variance = rng.nextInt(5) - 2;
             int raw = Math.max(1, player.getAttack() + variance);
             int dealt = enemy.takeDamage(raw);
             System.out.println("You strike for " + dealt + " damage!");
@@ -85,11 +102,10 @@ public class Battle {
         } else if (choice.equals("3")) {
             return player.usePotion();
         } else if (choice.equals("4")) {
-            if (!player.canUseSpecial()) {
-                System.out.println("Special already used this battle.");
+            int dealt = player.useSpecial(enemy);
+            if (dealt < 0) {
                 return false;
             }
-            int dealt = player.useSpecial(enemy);
             System.out.println("It deals " + dealt + " damage!");
             return true;
         } else {
@@ -99,7 +115,11 @@ public class Battle {
     }
 
     private void enemyTurn() {
-        // Occasionally "defend" flavor — usually just attack
+        int regenerated = enemy.tryRegenTick();
+        if (regenerated > 0) {
+            System.out.println(enemy.getName() + " regenerates " + regenerated + " HP!");
+        }
+
         if (rng.nextInt(5) == 0) {
             enemy.setDefending(true);
             System.out.println(enemy.getName() + " braces for impact!");

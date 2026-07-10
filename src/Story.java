@@ -193,26 +193,26 @@ public class Story {
         }
 
         int c = choose("A fork in the path:",
-                "Take the short path (bandits?)",
-                "Take the long path (spiders?)");
+                "Take the short path (something clanks in heavy armor...)",
+                "Take the long path (something skitters and heals...)");
 
         if (c == 1) {
-            flags.put("fought_bandit", "true");
-            Battle banditFight = new Battle(player, Enemy.bandit(), input);
-            if (!banditFight.run()) {
+            flags.put("fought_brute", "true");
+            Battle bruteFight = new Battle(player, Enemy.armoredBrute(), input);
+            if (!bruteFight.run()) {
                 player.setSceneId("gameover");
                 return;
             }
-            System.out.println("The bandit drops a shiny rock that is definitely not the MacGuffin. You keep it anyway.");
+            System.out.println("The brute's dented pauldron makes a fine souvenir. You keep it anyway.");
             player.addItem("Shiny Rock");
         } else {
-            flags.put("fought_spider", "true");
-            Battle spiderFight = new Battle(player, Enemy.caveSpider(), input);
-            if (!spiderFight.run()) {
+            flags.put("fought_skulk", "true");
+            Battle skulkFight = new Battle(player, Enemy.regenSkulk(), input);
+            if (!skulkFight.run()) {
                 player.setSceneId("gameover");
                 return;
             }
-            System.out.println("Spider silk sticks to your boots. Gross, but you feel slightly tougher.");
+            System.out.println("The skulk leaves sticky residue. Gross, but you feel slightly tougher.");
             player.setDefense(player.getDefense() + 1);
         }
 
