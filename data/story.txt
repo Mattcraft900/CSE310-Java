@@ -1,0 +1,8 @@
+# WitchText story flavor lines (optional reference / loaded at runtime)
+# Scenes are driven in Story.java; this file supplies short chronicle blurbs.
+
+village=The Village of Mild Peril - elder asks you to fetch the MacGuffin Crystal.
+forest=Whispering Forest - goblin ambush, then bandit or spider fork.
+cave=The Old Cave - claim the crystal, spring the boss encounter.
+boss=Dark Knight of Mild Inconvenience - final fight.
+victory=Return the crystal; chickens resume chicken business.

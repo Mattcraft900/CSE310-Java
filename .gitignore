@@ -1,0 +1,4 @@
+data/savegame.txt
+data/test_input.txt
+out/
+*.class
