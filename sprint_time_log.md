@@ -36,6 +36,8 @@ The expected minimum amount of time each Sprint for each category is as follows:
 | 5/21/26  | MTG/TP  | Standup/set up repo branches               | 1:00        |
 | 5/21/26  | IM      | Project ideas, get some rough story beats  | 1:30        |
 | 5/23/26  | IM      | Get the repo in shape to turn in on-time   | 0:30        |
+| 7/9/26   | IM      |                |         |
+|   | IM      |                |         |
 
 
 ## Sprint Totals
