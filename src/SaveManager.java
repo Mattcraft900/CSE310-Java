@@ -8,9 +8,6 @@ import java.util.Scanner;
 
 /**
  * Read/write player progress to a plain text save file.
- *
- * Java quirk: try-with-resources (try (PrintWriter out = ...)) auto-closes the
- * file even if something goes wrong — preferred over remembering out.close().
  */
 public class SaveManager {
     private static final String SAVE_PATH = "data/savegame.txt";
@@ -24,23 +21,25 @@ public class SaveManager {
         try (PrintWriter out = new PrintWriter(SAVE_PATH)) {
             out.println("name=" + player.getName());
             out.println("archetype=" + player.getArchetype().name());
-            out.println("maxHp=" + player.getMaxHp());
             out.println("hp=" + player.getHp());
+            out.println("baseAttack=" + player.getBaseAttack());
+            out.println("baseDefense=" + player.getBaseDefense());
+            out.println("baseMaxHp=" + player.getBaseMaxHp());
             out.println("attack=" + player.getAttack());
             out.println("defense=" + player.getDefense());
+            out.println("maxHp=" + player.getMaxHp());
             out.println("resource=" + player.getResource());
             out.println("maxResource=" + player.getMaxResource());
             out.println("scene=" + player.getSceneId());
-
-            StringBuilder items = new StringBuilder();
-            ArrayList<String> inv = player.getInventory();
-            for (int i = 0; i < inv.size(); i++) {
-                items.append(inv.get(i));
-                if (i < inv.size() - 1) {
-                    items.append(",");
-                }
-            }
-            out.println("inventory=" + items);
+            out.println("gold=" + player.getGold());
+            out.println("weapon=" + nullToEmpty(player.getEquippedWeapon()));
+            out.println("offWeapon=" + nullToEmpty(player.getEquippedOffWeapon()));
+            out.println("armor=" + nullToEmpty(player.getEquippedArmor()));
+            out.println("shield=" + nullToEmpty(player.getEquippedShield()));
+            out.println("charm=" + nullToEmpty(player.getEquippedCharm()));
+            out.println("charm2=" + nullToEmpty(player.getEquippedCharm2()));
+            out.println("stash=" + joinList(player.getStash()));
+            out.println("consumables=" + joinList(player.getConsumables()));
 
             for (Map.Entry<String, String> entry : flags.entrySet()) {
                 out.println("flag:" + entry.getKey() + "=" + entry.getValue());
@@ -50,6 +49,21 @@ public class SaveManager {
         } catch (Exception e) {
             System.out.println("Failed to save: " + e.getMessage());
         }
+    }
+
+    private static String nullToEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    private static String joinList(ArrayList<String> list) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < list.size(); i++) {
+            sb.append(list.get(i));
+            if (i < list.size() - 1) {
+                sb.append(",");
+            }
+        }
+        return sb.toString();
     }
 
     private static HashMap<String, String> lastLoadedFlags = new HashMap<>();
@@ -90,10 +104,6 @@ public class SaveManager {
         try {
             String name = data.get("name");
             Player.Archetype archetype = Player.Archetype.valueOf(data.get("archetype"));
-            int maxHp = Integer.parseInt(data.get("maxHp"));
-            int hp = Integer.parseInt(data.get("hp"));
-            int attack = Integer.parseInt(data.get("attack"));
-            int defense = Integer.parseInt(data.get("defense"));
             String scene = data.get("scene");
 
             int maxResource = Integer.parseInt(data.getOrDefault("maxResource",
@@ -101,24 +111,58 @@ public class SaveManager {
             int resource = Integer.parseInt(data.getOrDefault("resource",
                     String.valueOf(maxResource)));
 
-            ArrayList<String> inventory = new ArrayList<>();
-            String invRaw = data.getOrDefault("inventory", "");
-            if (!invRaw.isEmpty()) {
-                String[] parts = invRaw.split(",");
-                for (String part : parts) {
-                    if (!part.isEmpty()) {
-                        inventory.add(part);
-                    }
-                }
+            int gold = Integer.parseInt(data.getOrDefault("gold",
+                    String.valueOf(Player.STARTING_GOLD)));
+
+            int baseAttack;
+            int baseDefense;
+            int baseMaxHp;
+            if (data.containsKey("baseAttack")) {
+                baseAttack = Integer.parseInt(data.get("baseAttack"));
+                baseDefense = Integer.parseInt(data.get("baseDefense"));
+                baseMaxHp = Integer.parseInt(data.get("baseMaxHp"));
+            } else {
+                baseAttack = Integer.parseInt(data.get("attack"));
+                baseDefense = Integer.parseInt(data.get("defense"));
+                baseMaxHp = Integer.parseInt(data.get("maxHp"));
             }
 
+            int hp = Integer.parseInt(data.get("hp"));
+
+            ArrayList<String> consumables = parseList(data.getOrDefault("consumables",
+                    data.getOrDefault("inventory", "Potion,Potion")));
+            ArrayList<String> stash = parseList(data.getOrDefault("stash", ""));
+
+            String weapon = data.getOrDefault("weapon", "");
+            String offWeapon = data.getOrDefault("offWeapon", "");
+            String armor = data.getOrDefault("armor", "");
+            String shield = data.getOrDefault("shield", "");
+            String charm = data.getOrDefault("charm", "");
+            String charm2 = data.getOrDefault("charm2", "");
+
             lastLoadedFlags = flags;
-            return new Player(name, archetype, maxHp, hp, attack, defense, inventory, scene,
-                    resource, maxResource);
+            return new Player(name, archetype, hp, resource, maxResource, scene, gold,
+                    baseAttack, baseDefense, baseMaxHp,
+                    weapon, offWeapon, armor, shield, charm, charm2,
+                    stash, consumables);
         } catch (Exception e) {
             System.out.println("Save file looked weird: " + e.getMessage());
             return null;
         }
+    }
+
+    private static ArrayList<String> parseList(String raw) {
+        ArrayList<String> list = new ArrayList<>();
+        if (raw == null || raw.isEmpty()) {
+            return list;
+        }
+        String[] parts = raw.split(",");
+        for (String part : parts) {
+            if (!part.isEmpty()) {
+                list.add(part);
+            }
+        }
+        return list;
     }
 
     public static void deleteSave() {

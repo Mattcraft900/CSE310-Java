@@ -135,6 +135,19 @@ public class Story {
     }
 
     private void offerSave() {
+        if (hasFlag("gurg_porter")) {
+            int c = choose("Before moving on...",
+                    "Manage inventory",
+                    "Save game",
+                    "Keep going");
+            if (c == 1) {
+                InventoryMenu.open(player, input);
+                offerSave();
+            } else if (c == 2) {
+                SaveManager.save(player, flags);
+            }
+            return;
+        }
         int c = choose("Save your progress?", "Yes, save now", "No, keep going");
         if (c == 1) {
             SaveManager.save(player, flags);
@@ -152,19 +165,22 @@ public class Story {
         int c = choose("What do you do?",
                 "Ask the elder for supplies",
                 "Head straight to the forest",
-                "Sneak a free meal at the tavern first");
+                "Sneak a free meal at the tavern first",
+                "Visit the equipment shop");
 
         if (c == 1) {
-            player.addItem("Potion");
+            player.addConsumable(Item.POTION.getName());
             flags.put("helped_elder", "true");
             System.out.println("The elder presses a Potion into your hands. \"Don't die. It looks bad on the brochure.\"");
         } else if (c == 2) {
             flags.put("rushed", "true");
             System.out.println("You nod heroically and march toward the trees.");
-        } else {
+        } else if (c == 3) {
             player.heal(10);
             flags.put("ate_well", "true");
             System.out.println("You eat a suspiciously hearty stew. HP restored a bit. The barkeep shrugs.");
+        } else {
+            Shop.visit(player, input);
         }
 
         pause();
@@ -176,17 +192,48 @@ public class Story {
         System.out.println();
         System.out.println("=== Whispering Forest (It Barely Whispers) ===");
         printStoryBlurb("forest");
+
         System.out.println("Twigs snap. Something small and green jumps from a bush.");
 
-        Battle battle = new Battle(player, Enemy.goblin(), input);
-        if (!battle.run()) {
+        Battle goblinFight = new Battle(player, Enemy.goblin(), input);
+        if (!goblinFight.run()) {
             player.setSceneId("gameover");
             return;
         }
 
+        if (!hasFlag("gurg_porter")) {
+            System.out.println();
+            System.out.println("The goblin sits up, rubbing his head. \"Okay, okay! You win. Name's Gurg.\"");
+            System.out.println("\"I'll follow you and haul your heavy loot in my sack. Deal?\"");
+            System.out.println("\"Fair warning: I can't resist snacks. Keep three consumables on your belt max");
+            System.out.println("or I'll 'sample' the extras. Organics are delicious.\"");
+            flags.put("gurg_porter", "true");
+            player.giveGurgStarterGifts();
+            pause();
+        }
+
+        if (!hasFlag("rushed")) {
+            System.out.println("Gurg spots something glinting on the chalk-marked trail.");
+            player.addToStash(Item.SHINY_ROCK.getName());
+            System.out.println("\"Shiny Rock!\" he whispers reverently. \"For you. Definitely for you.\"");
+        }
+
+        if (hasFlag("rushed")) {
+            System.out.println("You charged in without the elder's chalk marks. A bandit steps from behind a tree.");
+            System.out.println("\"Wrong shortcut, hero. Hand over your lunch money.\"");
+            Battle banditFight = new Battle(player, Enemy.bandit(), input);
+            if (!banditFight.run()) {
+                player.setSceneId("gameover");
+                return;
+            }
+            flags.put("fought_bandit", "true");
+            player.addConsumable(Item.POTION.getName());
+            System.out.println("You loot a Potion from the bandit's satchel and catch your breath.");
+        }
+
         if (hasFlag("helped_elder")) {
             System.out.println("Remembering the elder's tip, you find a side path marked with chalk.");
-            player.addItem("Potion");
+            player.addConsumable(Item.POTION.getName());
             System.out.println("You pocket another Potion. Nice.");
         } else {
             System.out.println("You push onward through brambles. No shortcuts for the impatient.");
@@ -194,6 +241,7 @@ public class Story {
 
         int c = choose("A fork in the path:",
                 "Take the short path (something clanks in heavy armor...)",
+                "Take the middle path (something shrieks and hurls fire...)",
                 "Take the long path (something skitters and heals...)");
 
         if (c == 1) {
@@ -203,8 +251,18 @@ public class Story {
                 player.setSceneId("gameover");
                 return;
             }
-            System.out.println("The brute's dented pauldron makes a fine souvenir. You keep it anyway.");
-            player.addItem("Shiny Rock");
+            System.out.println("The brute's dented pauldron makes a fine souvenir.");
+            player.addToStash(Item.DENTED_PAULDRON.getName());
+            System.out.println("Gurg stuffs it into his sack.");
+        } else if (c == 2) {
+            flags.put("fought_imp", "true");
+            Battle impFight = new Battle(player, Enemy.angryImp(), input);
+            if (!impFight.run()) {
+                player.setSceneId("gameover");
+                return;
+            }
+            System.out.println("Imp essence clings to a jagged shard. Gurg pockets it.");
+            player.addToStash(Item.IMP_ESSENCE.getName());
         } else {
             flags.put("fought_skulk", "true");
             Battle skulkFight = new Battle(player, Enemy.regenSkulk(), input);
@@ -212,8 +270,8 @@ public class Story {
                 player.setSceneId("gameover");
                 return;
             }
-            System.out.println("The skulk leaves sticky residue. Gross, but you feel slightly tougher.");
-            player.setDefense(player.getDefense() + 1);
+            System.out.println("The skulk leaves sticky residue. Gurg scrapes it into a jar.");
+            player.addToStash(Item.STICKY_RESIDUE.getName());
         }
 
         player.heal(8);
@@ -240,12 +298,21 @@ public class Story {
 
         if (c == 1) {
             flags.put("grabbed_fast", "true");
-            System.out.println("You snatch the crystal. A trap tile clicks. Something heavy approaches.");
+            System.out.println("You snatch the crystal. A trap tile clicks. Webbing rains from above!");
         } else {
             flags.put("careful", "true");
-            System.out.println("You disarm a silly tripwire made of yarn. Still, footsteps echo...");
+            System.out.println("You disarm a silly tripwire made of yarn. Webbing rustles in the dark...");
             player.heal(5);
         }
+
+        System.out.println("A Cave Spider drops from the ceiling, legs clicking on wet stone.");
+        Battle spiderFight = new Battle(player, Enemy.caveSpider(), input);
+        if (!spiderFight.run()) {
+            player.setSceneId("gameover");
+            return;
+        }
+        flags.put("fought_spider", "true");
+        System.out.println("You brush off the last web strands. Footsteps echo deeper in the cave...");
 
         System.out.println("From the shadows: the Dark Knight of Mild Inconvenience!");
         pause();
@@ -286,6 +353,11 @@ public class Story {
         printStoryBlurb("victory");
         System.out.println("The Dark Knight of Mild Inconvenience yields.");
         System.out.println("\"Fine. Reschedule me for next month.\"");
+        if (player.hasShinyRockEquipped()) {
+            System.out.println();
+            System.out.println("Gurg holds up your Shiny Rock to the torchlight.");
+            System.out.println("\"We did it,\" he says softly. \"The rock saw everything.\"");
+        }
         System.out.println();
         System.out.println("You return the MacGuffin Crystal. The elder weeps tears of mild relief.");
         System.out.println("Chickens resume their chicken business. The realm is... fine, actually.");

@@ -10,10 +10,14 @@ public class Enemy extends Character {
     }
 
     private final Matchup matchup;
+    private int poisonTurnsRemaining;
+    private int poisonDamagePerTurn;
 
     public Enemy(String name, int maxHp, int attack, int defense, Matchup matchup) {
         super(name, maxHp, attack, defense);
         this.matchup = matchup;
+        this.poisonTurnsRemaining = 0;
+        this.poisonDamagePerTurn = 0;
     }
 
     public Matchup getMatchup() {
@@ -33,7 +37,26 @@ public class Enemy extends Character {
         }
     }
 
-    /** Heal a little while above half HP (REGEN matchup). Returns amount healed. */
+    public void applyPoison(int damagePerTurn, int turns) {
+        if (turns <= 0 || damagePerTurn <= 0) {
+            return;
+        }
+        poisonDamagePerTurn = Math.max(poisonDamagePerTurn, damagePerTurn);
+        poisonTurnsRemaining = Math.max(poisonTurnsRemaining, turns);
+    }
+
+    /** Tick poison at start of enemy turn. Returns damage dealt. */
+    public int tickPoison() {
+        if (poisonTurnsRemaining <= 0) {
+            return 0;
+        }
+        int dealt = Math.max(1, poisonDamagePerTurn);
+        hp = Math.max(0, hp - dealt);
+        poisonTurnsRemaining--;
+        System.out.println(name + " suffers " + dealt + " poison damage!");
+        return dealt;
+    }
+
     public int tryRegenTick() {
         if (matchup != Matchup.REGEN) {
             return 0;
@@ -58,17 +81,14 @@ public class Enemy extends Character {
         return new Enemy("Cave Spider", 20, 8, 1, Matchup.NEUTRAL);
     }
 
-    /** Knight-favored: high defense. */
     public static Enemy armoredBrute() {
         return new Enemy("Armored Brute", 28, 7, 6, Matchup.ARMORED);
     }
 
-    /** Mage-favored: low HP, high attack. */
     public static Enemy angryImp() {
         return new Enemy("Angry Imp", 14, 11, 1, Matchup.FRAIL);
     }
 
-    /** Rogue-favored: regenerates while above half HP. */
     public static Enemy regenSkulk() {
         return new Enemy("Regen Skulk", 26, 7, 2, Matchup.REGEN);
     }

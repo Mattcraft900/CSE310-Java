@@ -83,30 +83,9 @@ public class Game {
 
         boolean inArena = true;
         while (inArena) {
-            System.out.println();
-            System.out.println("Pick an archetype:");
-            System.out.println("1. Knight");
-            System.out.println("2. Mage");
-            System.out.println("3. Rogue");
-            System.out.println("4. Back to main menu");
-            System.out.print("Choose: ");
-
-            if (!input.hasNextLine()) {
+            Player.Archetype archetype = Player.pickArchetype(input, true);
+            if (archetype == null) {
                 return;
-            }
-            String archChoice = input.nextLine().trim();
-            if (archChoice.equals("4")) {
-                return;
-            }
-
-            Player.Archetype archetype = Player.Archetype.KNIGHT;
-            if (archChoice.equals("2")) {
-                archetype = Player.Archetype.MAGE;
-            } else if (archChoice.equals("3")) {
-                archetype = Player.Archetype.ROGUE;
-            } else if (!archChoice.equals("1")) {
-                System.out.println("Invalid choice.");
-                continue;
             }
 
             System.out.println();
@@ -116,7 +95,9 @@ public class Game {
             System.out.println("3. Angry Imp (favors Mage)");
             System.out.println("4. Regen Skulk (favors Rogue)");
             System.out.println("5. Dark Knight of Mild Inconvenience (boss)");
-            System.out.println("6. Back");
+            System.out.println("6. Bandit (neutral)");
+            System.out.println("7. Cave Spider (neutral)");
+            System.out.println("8. Back");
             System.out.print("Choose: ");
 
             if (!input.hasNextLine()) {
@@ -135,6 +116,10 @@ public class Game {
             } else if (enemyChoice.equals("5")) {
                 enemy = Enemy.darkKnight();
             } else if (enemyChoice.equals("6")) {
+                enemy = Enemy.bandit();
+            } else if (enemyChoice.equals("7")) {
+                enemy = Enemy.caveSpider();
+            } else if (enemyChoice.equals("8")) {
                 continue;
             } else {
                 System.out.println("Invalid choice.");
