@@ -54,7 +54,7 @@ public class Battle {
 
     private static int goldDropFor(Enemy enemy) {
         String name = enemy.getName();
-        if (name.contains("Dark Knight")) {
+        if (name.contains("Baron of Mild Inconvenience")) {
             return 20;
         }
         if (name.contains("Armored Brute") || name.contains("Angry Imp")

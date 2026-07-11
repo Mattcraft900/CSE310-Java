@@ -21,6 +21,14 @@ public class SaveManager {
         try (PrintWriter out = new PrintWriter(SAVE_PATH)) {
             out.println("name=" + player.getName());
             out.println("archetype=" + player.getArchetype().name());
+            out.println("race=" + player.getRace().name());
+            out.println("gender=" + player.getGender().name());
+            out.println("vitalityBonus=" + player.getVitalityBonus());
+            out.println("bonusAttack=" + player.getBonusAttack());
+            out.println("bonusDefense=" + player.getBonusDefense());
+            out.println("racialHpRegen=" + player.getHpRegenBonusFromRace());
+            out.println("consumableHealBonus=" + player.getConsumableHealBonus());
+            out.println("rareDropBonus=" + player.getRareDropBonusPercent());
             out.println("hp=" + player.getHp());
             out.println("baseAttack=" + player.getBaseAttack());
             out.println("baseDefense=" + player.getBaseDefense());
@@ -106,6 +114,21 @@ public class SaveManager {
             Player.Archetype archetype = Player.Archetype.valueOf(data.get("archetype"));
             String scene = data.get("scene");
 
+            Player.Race race = Player.Race.HUMAN;
+            if (data.containsKey("race")) {
+                race = Player.Race.valueOf(data.get("race"));
+            }
+            Player.Gender gender = Player.Gender.MALE;
+            if (data.containsKey("gender")) {
+                gender = Player.Gender.valueOf(data.get("gender"));
+            }
+            int vitalityBonus = Integer.parseInt(data.getOrDefault("vitalityBonus", "0"));
+            int bonusAttack = Integer.parseInt(data.getOrDefault("bonusAttack", "0"));
+            int bonusDefense = Integer.parseInt(data.getOrDefault("bonusDefense", "0"));
+            int racialHpRegen = Integer.parseInt(data.getOrDefault("racialHpRegen", "0"));
+            int consumableHealBonus = Integer.parseInt(data.getOrDefault("consumableHealBonus", "0"));
+            int rareDropBonus = Integer.parseInt(data.getOrDefault("rareDropBonus", "0"));
+
             int maxResource = Integer.parseInt(data.getOrDefault("maxResource",
                     String.valueOf(archetype.getStartMaxResource())));
             int resource = Integer.parseInt(data.getOrDefault("resource",
@@ -143,6 +166,8 @@ public class SaveManager {
             lastLoadedFlags = flags;
             return new Player(name, archetype, hp, resource, maxResource, scene, gold,
                     baseAttack, baseDefense, baseMaxHp,
+                    race, gender, vitalityBonus, bonusAttack, bonusDefense,
+                    racialHpRegen, consumableHealBonus, rareDropBonus,
                     weapon, offWeapon, armor, shield, charm, charm2,
                     stash, consumables);
         } catch (Exception e) {
@@ -170,5 +195,59 @@ public class SaveManager {
         if (file.exists() && file.delete()) {
             // quiet success
         }
+    }
+
+    /** Short label for the main menu, or null if no loadable save exists. */
+    public static String getLoadGameMenuLabel() {
+        HashMap<String, String> data = readSaveData();
+        if (data == null) {
+            return null;
+        }
+        try {
+            String name = data.get("name");
+            if (name == null || name.trim().isEmpty()) {
+                return null;
+            }
+            String firstName = name.trim().split("\\s+")[0];
+            Player.Archetype archetype = Player.Archetype.valueOf(data.get("archetype"));
+            Player.Race race = Player.Race.HUMAN;
+            if (data.containsKey("race")) {
+                race = Player.Race.valueOf(data.get("race"));
+            }
+            return "Load Game (" + firstName + " | " + race.getDisplayName()
+                    + " " + archetype.getDisplayName() + ")";
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static HashMap<String, String> readSaveData() {
+        File file = new File(SAVE_PATH);
+        if (!file.exists()) {
+            return null;
+        }
+
+        HashMap<String, String> data = new HashMap<>();
+        try (Scanner fileIn = new Scanner(file)) {
+            while (fileIn.hasNextLine()) {
+                String line = fileIn.nextLine().trim();
+                if (line.isEmpty() || !line.contains("=")) {
+                    continue;
+                }
+                int eq = line.indexOf('=');
+                String key = line.substring(0, eq);
+                if (key.startsWith("flag:")) {
+                    continue;
+                }
+                data.put(key, line.substring(eq + 1));
+            }
+        } catch (FileNotFoundException e) {
+            return null;
+        }
+
+        if (!data.containsKey("name") || !data.containsKey("archetype") || !data.containsKey("scene")) {
+            return null;
+        }
+        return data;
     }
 }

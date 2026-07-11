@@ -14,12 +14,18 @@ public class Game {
         boolean running = true;
 
         while (running) {
+            String loadLabel = SaveManager.getLoadGameMenuLabel();
+            boolean canLoad = loadLabel != null;
+
             System.out.println();
             System.out.println("=== Main Menu ===");
             System.out.println("1. New Game");
-            System.out.println("2. Load Game");
-            System.out.println("3. Practice Arena");
-            System.out.println("4. Quit");
+            if (canLoad) {
+                System.out.println("2. " + loadLabel);
+                System.out.println("3. Quit");
+            } else {
+                System.out.println("2. Quit");
+            }
             System.out.print("Choose: ");
 
             if (!input.hasNextLine()) {
@@ -30,15 +36,13 @@ public class Game {
 
             if (choice.equals("1")) {
                 startNewGame();
-            } else if (choice.equals("2")) {
+            } else if (canLoad && choice.equals("2")) {
                 loadGame();
-            } else if (choice.equals("3")) {
-                practiceArena();
-            } else if (choice.equals("4")) {
+            } else if ((canLoad && choice.equals("3")) || (!canLoad && choice.equals("2"))) {
                 System.out.println("Farewell, adventurer.");
                 running = false;
             } else {
-                System.out.println("Invalid choice. Enter 1, 2, 3, or 4.");
+                System.out.println("Invalid choice.");
             }
         }
 
@@ -63,7 +67,7 @@ public class Game {
     private static void loadGame() {
         Player player = SaveManager.load();
         if (player == null) {
-            System.out.println("No save found (or save was corrupt). Start a new game instead.");
+            System.out.println("That save couldn't be loaded. Start a new game instead.");
             return;
         }
         System.out.println("Welcome back, " + player.getName() + "!");
@@ -71,64 +75,5 @@ public class Game {
         Story story = new Story(player, input);
         story.loadFlags(SaveManager.getLastLoadedFlags());
         story.playFromSavedScene();
-    }
-
-    /**
-     * Sandbox fights with a fresh fighter each bout — for matchup / resource testing.
-     */
-    private static void practiceArena() {
-        System.out.println();
-        System.out.println("=== Practice Arena ===");
-        System.out.println("Fresh stats each fight. No story, no save.");
-
-        boolean inArena = true;
-        while (inArena) {
-            Player.Archetype archetype = Player.pickArchetype(input, true);
-            if (archetype == null) {
-                return;
-            }
-
-            System.out.println();
-            System.out.println("Pick an enemy:");
-            System.out.println("1. Goblin (neutral)");
-            System.out.println("2. Armored Brute (favors Knight)");
-            System.out.println("3. Angry Imp (favors Mage)");
-            System.out.println("4. Regen Skulk (favors Rogue)");
-            System.out.println("5. Dark Knight of Mild Inconvenience (boss)");
-            System.out.println("6. Bandit (neutral)");
-            System.out.println("7. Cave Spider (neutral)");
-            System.out.println("8. Back");
-            System.out.print("Choose: ");
-
-            if (!input.hasNextLine()) {
-                return;
-            }
-            String enemyChoice = input.nextLine().trim();
-            Enemy enemy;
-            if (enemyChoice.equals("1")) {
-                enemy = Enemy.goblin();
-            } else if (enemyChoice.equals("2")) {
-                enemy = Enemy.armoredBrute();
-            } else if (enemyChoice.equals("3")) {
-                enemy = Enemy.angryImp();
-            } else if (enemyChoice.equals("4")) {
-                enemy = Enemy.regenSkulk();
-            } else if (enemyChoice.equals("5")) {
-                enemy = Enemy.darkKnight();
-            } else if (enemyChoice.equals("6")) {
-                enemy = Enemy.bandit();
-            } else if (enemyChoice.equals("7")) {
-                enemy = Enemy.caveSpider();
-            } else if (enemyChoice.equals("8")) {
-                continue;
-            } else {
-                System.out.println("Invalid choice.");
-                continue;
-            }
-
-            Player fighter = new Player("Sparring " + archetype.getDisplayName(), archetype);
-            fighter.printSheet();
-            new Battle(fighter, enemy, input).run();
-        }
     }
 }

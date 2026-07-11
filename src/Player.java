@@ -15,6 +15,152 @@ public class Player extends Character {
     public static final int ROGUE_STAMINA_REGEN = 1;
     public static final int MAX_CARRIED_CONSUMABLES = 3;
     public static final int STARTING_GOLD = 25;
+    /** Each point of Vitality adds this much max HP (not 1:1). */
+    public static final int HP_PER_VITALITY = 8;
+
+    /** Playable races — each offers at least one combat-stat bump or a minor perk. */
+    public enum Race {
+        HUMAN("Human", "Adaptable", 0, 1, 0, 0, 0, 0, 0),
+        ELF("Elf", "Keen senses", 0, 0, 1, 0, 0, 0, 0),
+        DWARF("Dwarf", "Stout", 1, 0, 0, 0, 0, 0, 0),
+        HALFLING("Halfling", "Lucky", 0, 0, 0, 20, 0, 0, 0),
+        ORC("Orc", "Fierce", 0, 1, 0, 0, 0, 0, 0),
+        GNOME("Gnome", "Tinkerer's luck", 0, 0, 0, 0, 0, 2, 12);
+
+        private final String displayName;
+        private final String flavor;
+        private final int vitalityBonus;
+        private final int attackBonus;
+        private final int defenseBonus;
+        private final int startingGoldBonus;
+        private final int hpRegenPerRound;
+        private final int consumableHealBonus;
+        private final int rareDropBonusPercent;
+
+        Race(String displayName, String flavor,
+             int vitalityBonus, int attackBonus, int defenseBonus,
+             int startingGoldBonus, int hpRegenPerRound,
+             int consumableHealBonus, int rareDropBonusPercent) {
+            this.displayName = displayName;
+            this.flavor = flavor;
+            this.vitalityBonus = vitalityBonus;
+            this.attackBonus = attackBonus;
+            this.defenseBonus = defenseBonus;
+            this.startingGoldBonus = startingGoldBonus;
+            this.hpRegenPerRound = hpRegenPerRound;
+            this.consumableHealBonus = consumableHealBonus;
+            this.rareDropBonusPercent = rareDropBonusPercent;
+        }
+
+        public String getDisplayName() {
+            return displayName;
+        }
+
+        public String getFlavor() {
+            return flavor;
+        }
+
+        public int getVitalityBonus() {
+            return vitalityBonus;
+        }
+
+        public int getAttackBonus() {
+            return attackBonus;
+        }
+
+        public int getDefenseBonus() {
+            return defenseBonus;
+        }
+
+        public int getStartingGoldBonus() {
+            return startingGoldBonus;
+        }
+
+        public int getHpRegenPerRound() {
+            return hpRegenPerRound;
+        }
+
+        public int getConsumableHealBonus() {
+            return consumableHealBonus;
+        }
+
+        public int getRareDropBonusPercent() {
+            return rareDropBonusPercent;
+        }
+
+        public String describeBonuses() {
+            StringBuilder sb = new StringBuilder();
+            if (vitalityBonus > 0) {
+                sb.append("+").append(vitalityBonus).append(" Vitality (")
+                        .append("+").append(vitalityBonus * HP_PER_VITALITY).append(" Max HP)");
+            }
+            if (attackBonus > 0) {
+                appendComma(sb);
+                sb.append("+").append(attackBonus).append(" Attack");
+            }
+            if (defenseBonus > 0) {
+                appendComma(sb);
+                sb.append("+").append(defenseBonus).append(" Defense");
+            }
+            if (startingGoldBonus > 0) {
+                appendComma(sb);
+                sb.append("+").append(startingGoldBonus).append(" starting gold");
+            }
+            if (hpRegenPerRound > 0) {
+                appendComma(sb);
+                sb.append("+").append(hpRegenPerRound).append(" HP regen/round");
+            }
+            if (consumableHealBonus > 0) {
+                appendComma(sb);
+                sb.append("+").append(consumableHealBonus).append(" HP from consumables");
+            }
+            if (rareDropBonusPercent > 0) {
+                appendComma(sb);
+                sb.append("+").append(rareDropBonusPercent).append("% rare drop chance");
+            }
+            return sb.length() == 0 ? "No stat bonuses" : sb.toString();
+        }
+
+        private static void appendComma(StringBuilder sb) {
+            if (sb.length() > 0) {
+                sb.append(", ");
+            }
+        }
+    }
+
+    /** Stored for dialogue — subject/object pronouns included for later scenes. */
+    public enum Gender {
+        MALE("Male", "he", "him", "his"),
+        FEMALE("Female", "she", "her", "her");
+
+        private final String displayName;
+        private final String subjectPronoun;
+        private final String objectPronoun;
+        private final String possessive;
+
+        Gender(String displayName, String subjectPronoun, String objectPronoun, String possessive) {
+            this.displayName = displayName;
+            this.subjectPronoun = subjectPronoun;
+            this.objectPronoun = objectPronoun;
+            this.possessive = possessive;
+        }
+
+        public String getDisplayName() {
+            return displayName;
+        }
+
+        public String getSubjectPronoun() {
+            return subjectPronoun;
+        }
+
+        public String getObjectPronoun() {
+            return objectPronoun;
+        }
+
+        public String getPossessive() {
+            return possessive;
+        }
+    }
 
     /** Where an item can be equipped — archetype-specific secondaries included. */
     public enum EquipTarget {
@@ -69,6 +215,14 @@ public class Player extends Character {
     }
 
     private Archetype archetype;
+    private Race race;
+    private Gender gender;
+    private final int vitalityBonus;
+    private final int bonusAttack;
+    private final int bonusDefense;
+    private final int racialHpRegen;
+    private final int consumableHealBonus;
+    private final int rareDropBonusPercent;
     private String sceneId;
     private int resource;
     private int maxResource;
@@ -89,20 +243,42 @@ public class Player extends Character {
     private boolean mistShieldActive;
 
     public Player(String name, Archetype archetype) {
-        super(name, archetype.getStartHp(), archetype.getStartAttack(), archetype.getStartDefense());
+        this(name, archetype, Race.HUMAN, Gender.MALE,
+                0, 0, 0, 0, 0, 0, 0);
+    }
+
+    public Player(String name, Archetype archetype, Race race, Gender gender,
+                  int vitalityBonus, int bonusAttack, int bonusDefense,
+                  int bonusStartingGold, int racialHpRegen,
+                  int consumableHealBonus, int rareDropBonusPercent) {
+        super(name, computeMaxHp(archetype, vitalityBonus),
+                archetype.getStartAttack() + bonusAttack,
+                archetype.getStartDefense() + bonusDefense);
         this.archetype = archetype;
+        this.race = race;
+        this.gender = gender;
+        this.vitalityBonus = vitalityBonus;
+        this.bonusAttack = bonusAttack;
+        this.bonusDefense = bonusDefense;
+        this.racialHpRegen = racialHpRegen;
+        this.consumableHealBonus = consumableHealBonus;
+        this.rareDropBonusPercent = rareDropBonusPercent;
         this.sceneId = "village";
         this.maxResource = archetype.getStartMaxResource();
         this.resource = maxResource;
-        this.gold = STARTING_GOLD;
-        this.baseAttack = archetype.getStartAttack();
-        this.baseDefense = archetype.getStartDefense();
-        this.baseMaxHp = archetype.getStartHp();
+        this.gold = STARTING_GOLD + bonusStartingGold;
+        this.baseAttack = archetype.getStartAttack() + bonusAttack;
+        this.baseDefense = archetype.getStartDefense() + bonusDefense;
+        this.baseMaxHp = computeMaxHp(archetype, vitalityBonus);
         this.stash = new ArrayList<>();
         this.consumables = new ArrayList<>();
         this.consumables.add(Item.POTION.getName());
         this.consumables.add(Item.POTION.getName());
         recalculateStats();
+    }
+
+    public static int computeMaxHp(Archetype archetype, int vitalityBonus) {
+        return archetype.getStartHp() + vitalityBonus * HP_PER_VITALITY;
     }
 
     public Player(String name, Archetype archetype, int hp, int resource, int maxResource,
@@ -111,8 +287,32 @@ public class Player extends Character {
                   String equippedArmor, String equippedShield,
                   String equippedCharm, String equippedCharm2,
                   ArrayList<String> stash, ArrayList<String> consumables) {
+        this(name, archetype, hp, resource, maxResource, sceneId, gold,
+                baseAttack, baseDefense, baseMaxHp,
+                Race.HUMAN, Gender.MALE, 0, 0, 0, 0, 0, 0,
+                equippedWeapon, equippedOffWeapon, equippedArmor, equippedShield,
+                equippedCharm, equippedCharm2, stash, consumables);
+    }
+
+    public Player(String name, Archetype archetype, int hp, int resource, int maxResource,
+                  String sceneId, int gold, int baseAttack, int baseDefense, int baseMaxHp,
+                  Race race, Gender gender,
+                  int vitalityBonus, int bonusAttack, int bonusDefense,
+                  int racialHpRegen, int consumableHealBonus, int rareDropBonusPercent,
+                  String equippedWeapon, String equippedOffWeapon,
+                  String equippedArmor, String equippedShield,
+                  String equippedCharm, String equippedCharm2,
+                  ArrayList<String> stash, ArrayList<String> consumables) {
         super(name, baseMaxHp, baseAttack, baseDefense);
         this.archetype = archetype;
+        this.race = race;
+        this.gender = gender;
+        this.vitalityBonus = vitalityBonus;
+        this.bonusAttack = bonusAttack;
+        this.bonusDefense = bonusDefense;
+        this.racialHpRegen = racialHpRegen;
+        this.consumableHealBonus = consumableHealBonus;
+        this.rareDropBonusPercent = rareDropBonusPercent;
         this.hp = hp;
         this.sceneId = sceneId;
         this.maxResource = maxResource;
@@ -143,20 +343,189 @@ public class Player extends Character {
     public static Player create(Scanner input) {
         System.out.println();
         System.out.println("--- Character Creation ---");
-        System.out.print("Enter your name: ");
-        String name = "Nameless Hero";
-        if (input.hasNextLine()) {
-            name = input.nextLine().trim();
-            if (name.isEmpty()) {
-                name = "Nameless Hero";
-            }
+
+        Race race = pickRace(input);
+        Gender gender = pickGender(input);
+        Archetype archetype = pickArchetype(input, false);
+
+        int raceVit = race.getVitalityBonus();
+        int raceAtk = race.getAttackBonus();
+        int raceDef = race.getDefenseBonus();
+        System.out.println();
+        System.out.println("Base " + archetype.getDisplayName() + " stats"
+                + (raceVit + raceAtk + raceDef > 0 ? " (with " + race.getDisplayName() + " bonuses):" : ":"));
+        printCreationStats(archetype, raceVit, raceAtk, raceDef);
+
+        int[] pointBuy = pickStatPointBuy(input, archetype, raceVit, raceAtk, raceDef);
+        int totalVit = raceVit + pointBuy[0];
+        int totalAtk = raceAtk + pointBuy[1];
+        int totalDef = raceDef + pointBuy[2];
+
+        System.out.println();
+        System.out.println("Final stats before naming:");
+        printCreationStats(archetype, totalVit, totalAtk, totalDef);
+        if (race.getStartingGoldBonus() > 0) {
+            System.out.println("  Starting gold: " + (STARTING_GOLD + race.getStartingGoldBonus())
+                    + " (+" + race.getStartingGoldBonus() + " from race)");
+        }
+        if (race.getHpRegenPerRound() > 0) {
+            System.out.println("  Passive HP regen: +" + race.getHpRegenPerRound() + "/round in battle");
+        }
+        if (race.getConsumableHealBonus() > 0) {
+            System.out.println("  Consumable heals: +" + race.getConsumableHealBonus() + " HP");
+        }
+        if (race.getRareDropBonusPercent() > 0) {
+            System.out.println("  Rare drop chance: +" + race.getRareDropBonusPercent() + "%");
         }
 
-        Archetype archetype = pickArchetype(input, false);
-        Player player = new Player(name, archetype);
+        String defaultName = suggestDefaultName(race, gender);
+        String name = pickCharacterName(input, defaultName);
+
+        Player player = new Player(name, archetype, race, gender,
+                totalVit, totalAtk, totalDef,
+                race.getStartingGoldBonus(), race.getHpRegenPerRound(),
+                race.getConsumableHealBonus(), race.getRareDropBonusPercent());
         System.out.println();
-        System.out.println("Created " + name + " the " + archetype.getDisplayName() + "!");
+        System.out.println("Created " + name + ", a " + gender.getDisplayName().toLowerCase()
+                + " " + race.getDisplayName() + " " + archetype.getDisplayName() + "!");
         return player;
+    }
+
+    public static Race pickRace(Scanner input) {
+        Race[] races = Race.values();
+        System.out.println();
+        System.out.println("Choose your race:");
+        for (int i = 0; i < races.length; i++) {
+            Race r = races[i];
+            System.out.println((i + 1) + ". " + r.getDisplayName() + " — " + r.getFlavor()
+                    + " (" + r.describeBonuses() + ")");
+        }
+        System.out.print("Choose: ");
+        String choice = input.hasNextLine() ? input.nextLine().trim() : "1";
+        try {
+            int n = Integer.parseInt(choice);
+            if (n >= 1 && n <= races.length) {
+                return races[n - 1];
+            }
+        } catch (NumberFormatException ignored) {
+            // fall through
+        }
+        System.out.println("Unrecognized choice — defaulting to Human.");
+        return Race.HUMAN;
+    }
+
+    public static Gender pickGender(Scanner input) {
+        Gender[] options = Gender.values();
+        System.out.println();
+        System.out.println("Choose gender (used in dialogue):");
+        for (int i = 0; i < options.length; i++) {
+            System.out.println((i + 1) + ". " + options[i].getDisplayName());
+        }
+        System.out.print("Choose: ");
+        String choice = input.hasNextLine() ? input.nextLine().trim() : "1";
+        try {
+            int n = Integer.parseInt(choice);
+            if (n >= 1 && n <= options.length) {
+                return options[n - 1];
+            }
+        } catch (NumberFormatException ignored) {
+            // fall through
+        }
+        System.out.println("Unrecognized choice — defaulting to Male.");
+        return Gender.MALE;
+    }
+
+    private static void printCreationStats(Archetype archetype, int vitality, int attackBonus,
+                                           int defenseBonus) {
+        int atk = archetype.getStartAttack() + attackBonus;
+        int def = archetype.getStartDefense() + defenseBonus;
+        int maxHp = computeMaxHp(archetype, vitality);
+        System.out.println("  Attack:   " + atk);
+        System.out.println("  Defense:  " + def);
+        System.out.println("  Vitality: " + vitality + "  →  Max HP: " + maxHp
+                + "  (+" + HP_PER_VITALITY + " Max HP per Vitality point)");
+    }
+
+    /** Returns [vitality, attack, defense] from the two +1 point-buy picks only. */
+    private static int[] pickStatPointBuy(Scanner input, Archetype archetype,
+                                          int raceVit, int raceAtk, int raceDef) {
+        System.out.println();
+        System.out.println("Assign +1 to TWO different stats (on top of race bonuses):");
+        System.out.println("1. Vitality (+" + HP_PER_VITALITY + " Max HP)");
+        System.out.println("2. Attack");
+        System.out.println("3. Defense");
+        System.out.println("   Tip: +1 Attack or Defense is a direct combat bump;"
+                + " Vitality is slower but adds more raw HP.");
+
+        int first = pickStatPoint(input, "First +1", -1);
+        int second = pickStatPoint(input, "Second +1 (must differ from first)", first);
+
+        int[] bonus = new int[3];
+        applyStatPoint(bonus, first);
+        applyStatPoint(bonus, second);
+
+        System.out.println();
+        System.out.println("After your choices:");
+        printCreationStats(archetype, raceVit + bonus[0], raceAtk + bonus[1], raceDef + bonus[2]);
+        return bonus;
+    }
+
+    private static int pickStatPoint(Scanner input, String prompt, int exclude) {
+        while (true) {
+            System.out.print(prompt + " — choose 1-3: ");
+            String raw = input.hasNextLine() ? input.nextLine().trim() : "1";
+            try {
+                int n = Integer.parseInt(raw);
+                if (n >= 1 && n <= 3) {
+                    if (n == exclude) {
+                        System.out.println("You already picked that stat. Choose a different one.");
+                        continue;
+                    }
+                    return n;
+                }
+            } catch (NumberFormatException ignored) {
+                // fall through
+            }
+            System.out.println("Enter 1 (Vitality), 2 (Attack), or 3 (Defense).");
+        }
+    }
+
+    private static void applyStatPoint(int[] bonus, int choice) {
+        if (choice == 1) {
+            bonus[0]++;
+        } else if (choice == 2) {
+            bonus[1]++;
+        } else if (choice == 3) {
+            bonus[2]++;
+        }
+    }
+
+    private static String suggestDefaultName(Race race, Gender gender) {
+        switch (race) {
+            case ELF:
+                return gender == Gender.FEMALE ? "Silvana" : "Thalion";
+            case DWARF:
+                return gender == Gender.FEMALE ? "Helga" : "Bofur";
+            case HALFLING:
+                return gender == Gender.FEMALE ? "Rosie" : "Pippin";
+            case ORC:
+                return gender == Gender.FEMALE ? "Urga" : "Grak";
+            case GNOME:
+                return gender == Gender.FEMALE ? "Trixie" : "Fizban";
+            case HUMAN:
+            default:
+                return gender == Gender.FEMALE ? "Mara" : "Garrett";
+        }
+    }
+
+    private static String pickCharacterName(Scanner input, String defaultName) {
+        System.out.println();
+        System.out.print("Name your character [" + defaultName + "]: ");
+        if (!input.hasNextLine()) {
+            return defaultName;
+        }
+        String name = input.nextLine().trim();
+        return name.isEmpty() ? defaultName : name;
     }
 
     public static Archetype pickArchetype(Scanner input, boolean allowBack) {
@@ -299,7 +668,7 @@ public class Player extends Character {
     }
 
     public int getHpRegenBonus() {
-        int total = 0;
+        int total = racialHpRegen;
         total += hpRegenFrom(equippedWeapon);
         total += hpRegenFrom(equippedOffWeapon);
         total += hpRegenFrom(equippedArmor);
@@ -409,6 +778,38 @@ public class Player extends Character {
 
     public Archetype getArchetype() {
         return archetype;
+    }
+
+    public Race getRace() {
+        return race;
+    }
+
+    public Gender getGender() {
+        return gender;
+    }
+
+    public int getVitalityBonus() {
+        return vitalityBonus;
+    }
+
+    public int getBonusAttack() {
+        return bonusAttack;
+    }
+
+    public int getBonusDefense() {
+        return bonusDefense;
+    }
+
+    public int getRareDropBonusPercent() {
+        return rareDropBonusPercent;
+    }
+
+    public int getConsumableHealBonus() {
+        return consumableHealBonus;
+    }
+
+    public int getHpRegenBonusFromRace() {
+        return racialHpRegen;
     }
 
     public String getSceneId() {
@@ -845,8 +1246,14 @@ public class Player extends Character {
 
     private boolean useHealConsumable(Item item, int amount) {
         int before = hp;
-        heal(amount);
-        System.out.println("You use " + item.getName() + " and recover " + (hp - before) + " HP.");
+        heal(amount + consumableHealBonus);
+        int recovered = hp - before;
+        if (consumableHealBonus > 0) {
+            System.out.println("You use " + item.getName() + " and recover " + recovered
+                    + " HP (includes +" + consumableHealBonus + " from race).");
+        } else {
+            System.out.println("You use " + item.getName() + " and recover " + recovered + " HP.");
+        }
         return true;
     }
 
@@ -993,9 +1400,12 @@ public class Player extends Character {
         System.out.println();
         System.out.println("--- Character Sheet ---");
         System.out.println("Name:      " + name);
+        System.out.println("Race:      " + race.getDisplayName());
+        System.out.println("Gender:    " + gender.getDisplayName());
         System.out.println("Archetype: " + archetype.getDisplayName());
         System.out.println("Gold:      " + gold);
-        System.out.println("HP:        " + hp + "/" + maxHp);
+        System.out.println("HP:        " + hp + "/" + maxHp
+                + (vitalityBonus > 0 ? "  (Vitality " + vitalityBonus + ")" : ""));
         System.out.println("Attack:    " + attack + " (base " + baseAttack + ")");
         System.out.println("Defense:   " + defense + " (base " + baseDefense + ")");
         String label = getResourceLabel();

@@ -93,7 +93,7 @@ public class Enemy extends Character {
         return new Enemy("Regen Skulk", 26, 7, 2, Matchup.REGEN);
     }
 
-    public static Enemy darkKnight() {
-        return new Enemy("Dark Knight of Mild Inconvenience", 38, 9, 3, Matchup.NEUTRAL);
+    public static Enemy mildBaron() {
+        return new Enemy("Baron of Mild Inconvenience", 38, 9, 3, Matchup.NEUTRAL);
     }
 }
