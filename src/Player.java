@@ -86,6 +86,7 @@ public class Player extends Character {
     private String equippedCharm2;
     private final ArrayList<String> stash;
     private final ArrayList<String> consumables;
+    private boolean mistShieldActive;
 
     public Player(String name, Archetype archetype) {
         super(name, archetype.getStartHp(), archetype.getStartAttack(), archetype.getStartDefense());
@@ -217,6 +218,14 @@ public class Player extends Character {
         setMaxHp(mhp);
         setAttack(atk);
         setDefense(def);
+        if (archetype == Archetype.MAGE) {
+            int oldMaxResource = maxResource;
+            maxResource = MAGE_MANA_MAX + getManaCapacityBonus();
+            if (maxResource > oldMaxResource) {
+                resource += maxResource - oldMaxResource;
+            }
+            resource = Math.min(resource, maxResource);
+        }
         if (hp > maxHp) {
             hp = maxHp;
         } else if (maxHp > oldMaxHp) {
@@ -271,6 +280,85 @@ public class Player extends Character {
     private int manaRegenFrom(String itemName) {
         Item item = Item.find(itemName);
         return item == null ? 0 : item.getManaRegenBonus();
+    }
+
+    public int getManaCapacityBonus() {
+        int total = 0;
+        total += manaCapacityFrom(equippedWeapon);
+        total += manaCapacityFrom(equippedOffWeapon);
+        total += manaCapacityFrom(equippedArmor);
+        total += manaCapacityFrom(equippedShield);
+        total += manaCapacityFrom(equippedCharm);
+        total += manaCapacityFrom(equippedCharm2);
+        return total;
+    }
+
+    private int manaCapacityFrom(String itemName) {
+        Item item = Item.find(itemName);
+        return item == null ? 0 : item.getManaCapacityBonus(archetype);
+    }
+
+    public int getHpRegenBonus() {
+        int total = 0;
+        total += hpRegenFrom(equippedWeapon);
+        total += hpRegenFrom(equippedOffWeapon);
+        total += hpRegenFrom(equippedArmor);
+        total += hpRegenFrom(equippedShield);
+        total += hpRegenFrom(equippedCharm);
+        total += hpRegenFrom(equippedCharm2);
+        return total;
+    }
+
+    private int hpRegenFrom(String itemName) {
+        Item item = Item.find(itemName);
+        return item == null ? 0 : item.getHpRegenPerRound();
+    }
+
+    public int getDefendDivisorBonus() {
+        int total = 0;
+        total += defendDivisorFrom(equippedWeapon);
+        total += defendDivisorFrom(equippedOffWeapon);
+        total += defendDivisorFrom(equippedArmor);
+        total += defendDivisorFrom(equippedShield);
+        total += defendDivisorFrom(equippedCharm);
+        total += defendDivisorFrom(equippedCharm2);
+        return total;
+    }
+
+    private int defendDivisorFrom(String itemName) {
+        Item item = Item.find(itemName);
+        return item == null ? 0 : item.getDefendDivisorBonus(archetype);
+    }
+
+    public boolean mainWeaponUsesDefense() {
+        Item weapon = Item.find(equippedWeapon);
+        return weapon != null && weapon.isAttackUsesDefense();
+    }
+
+    public int getStrikePower() {
+        return mainWeaponUsesDefense() ? defense : attack;
+    }
+
+    @Override
+    public int takeDamage(int rawDamage) {
+        if (mistShieldActive) {
+            mistShieldActive = false;
+            defending = false;
+            System.out.println("The mist absorbs the blow entirely!");
+            return 0;
+        }
+        int mitigated = Math.max(1, rawDamage - defense);
+        if (defending) {
+            int divisor = 2 + getDefendDivisorBonus();
+            mitigated = Math.max(1, mitigated / divisor);
+            defending = false;
+        }
+        hp = Math.max(0, hp - mitigated);
+        return mitigated;
+    }
+
+    public void activateMistShield() {
+        mistShieldActive = true;
     }
 
     public Item getOffHandWeaponItem() {
@@ -436,11 +524,24 @@ public class Player extends Character {
             return false;
         }
         if (!canAddConsumable()) {
-            System.out.println("Gurg: \"I'll eat it if you make me carry more. Three consumables max on your belt!\"");
             return false;
         }
         consumables.add(item.getName());
         return true;
+    }
+
+    /** Replace a belt slot with a new consumable. Returns the item that was dropped. */
+    public String swapConsumable(int index, String newItemName) {
+        Item item = Item.find(newItemName);
+        if (item == null || !item.isConsumable()) {
+            return null;
+        }
+        if (index < 0 || index >= consumables.size()) {
+            return null;
+        }
+        String dropped = consumables.get(index);
+        consumables.set(index, item.getName());
+        return dropped;
     }
 
     public void addItem(String itemName) {
@@ -714,26 +815,54 @@ public class Player extends Character {
 
         consumables.remove(index);
         switch (item.getConsumableEffect()) {
+            case HEAL_12:
+                return useHealConsumable(item, 12);
             case HEAL_18:
-                int before = hp;
-                heal(18);
-                System.out.println("You use a " + item.getName() + " and recover " + (hp - before) + " HP.");
-                return true;
+                return useHealConsumable(item, 18);
+            case HEAL_22:
+                return useHealConsumable(item, 22);
             case DAMAGE_8_RAW:
-                if (target == null) {
+                return useDamageConsumable(item, target, 8);
+            case DAMAGE_12_RAW:
+                return useDamageConsumable(item, target, 12);
+            case APPLY_POISON:
+                if (target == null || !(target instanceof Enemy)) {
                     consumables.add(item.getName());
                     return false;
                 }
-                int dealt = target.takeRawDamage(8);
-                System.out.println("You hurl a Throwing Knife for " + dealt + " damage!");
+                Enemy poisonTarget = (Enemy) target;
+                poisonTarget.applyPoison(item.getPoisonDamage(), item.getPoisonTurns());
+                System.out.println("You splash " + item.getName() + " — poison sets in!");
+                return true;
+            case NEGATE_NEXT_HIT:
+                activateMistShield();
+                System.out.println("You unfurl a Scroll of Mist. The next hit will vanish into fog.");
                 return true;
             default:
                 return false;
         }
     }
 
+    private boolean useHealConsumable(Item item, int amount) {
+        int before = hp;
+        heal(amount);
+        System.out.println("You use " + item.getName() + " and recover " + (hp - before) + " HP.");
+        return true;
+    }
+
+    private boolean useDamageConsumable(Item item, Character target, int amount) {
+        if (target == null) {
+            consumables.add(item.getName());
+            return false;
+        }
+        int dealt = target.takeRawDamage(amount);
+        System.out.println("You unleash " + item.getName() + " for " + dealt + " damage!");
+        return true;
+    }
+
     public void resetBattleFlags() {
         defending = false;
+        mistShieldActive = false;
     }
 
     public void refillForBattle() {
@@ -744,6 +873,12 @@ public class Player extends Character {
     }
 
     public void regenAfterRound() {
+        int hpRegen = getHpRegenBonus();
+        if (hpRegen > 0 && hp < maxHp) {
+            int before = hp;
+            heal(hpRegen);
+            System.out.println("You recover +" + (hp - before) + " HP from your gear.");
+        }
         if (archetype == Archetype.MAGE && resource < maxResource) {
             int regen = MAGE_MANA_REGEN + getManaRegenBonus();
             int before = resource;

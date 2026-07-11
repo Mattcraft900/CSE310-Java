@@ -190,10 +190,11 @@ public class Shop {
                     System.out.println("Not enough gold. Need " + item.getBuyPrice() + "g.");
                     return;
                 }
-                if (!player.addConsumable(item.getName())) {
-                    player.addGold(item.getBuyPrice());
-                } else {
+                if (ConsumablePickup.offer(player, input, item.getName())) {
                     System.out.println("Bought " + item.getName() + ".");
+                } else {
+                    player.addGold(item.getBuyPrice());
+                    System.out.println("Purchase cancelled — gold refunded.");
                 }
             } else {
                 System.out.println("Invalid choice.");

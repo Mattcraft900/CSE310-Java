@@ -1,6 +1,7 @@
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.HashMap;
+import java.util.Random;
 import java.util.Scanner;
 
 /**
@@ -11,14 +12,18 @@ import java.util.Scanner;
  * We also read flavor blurbs from data/story.txt to show file input beyond saves.
  */
 public class Story {
+    private static final int LOOT_CONSUMABLE_CHANCE_PERCENT = 20;
+
     private final Player player;
     private final Scanner input;
+    private final Random rng;
     private final HashMap<String, String> flags;
     private final HashMap<String, String> storyLines;
 
     public Story(Player player, Scanner input) {
         this.player = player;
         this.input = input;
+        this.rng = new Random();
         this.flags = new HashMap<>();
         this.storyLines = loadStoryFile();
     }
@@ -111,6 +116,14 @@ public class Story {
         }
     }
 
+    /** Roll for a rare consumable drop (~20% by default). */
+    private void tryRareConsumableDrop(Item item, String foundMessage) {
+        if (rng.nextInt(100) >= LOOT_CONSUMABLE_CHANCE_PERCENT) {
+            return;
+        }
+        ConsumablePickup.offer(player, input, item.getName(), foundMessage);
+    }
+
     private int choose(String prompt, String... options) {
         System.out.println();
         System.out.println(prompt);
@@ -169,9 +182,9 @@ public class Story {
                 "Visit the equipment shop");
 
         if (c == 1) {
-            player.addConsumable(Item.POTION.getName());
             flags.put("helped_elder", "true");
             System.out.println("The elder presses a Potion into your hands. \"Don't die. It looks bad on the brochure.\"");
+            ConsumablePickup.offer(player, input, Item.POTION.getName());
         } else if (c == 2) {
             flags.put("rushed", "true");
             System.out.println("You nod heroically and march toward the trees.");
@@ -227,14 +240,17 @@ public class Story {
                 return;
             }
             flags.put("fought_bandit", "true");
-            player.addConsumable(Item.POTION.getName());
-            System.out.println("You loot a Potion from the bandit's satchel and catch your breath.");
+            ConsumablePickup.offer(player, input, Item.POTION.getName(),
+                    "You loot a Potion from the bandit's satchel.");
+            ConsumablePickup.offer(player, input, Item.SCROLL_OF_MIST.getName(),
+                    "A Scroll of Mist is tucked in there too.");
+            System.out.println("You catch your breath.");
         }
 
         if (hasFlag("helped_elder")) {
             System.out.println("Remembering the elder's tip, you find a side path marked with chalk.");
-            player.addConsumable(Item.POTION.getName());
-            System.out.println("You pocket another Potion. Nice.");
+            ConsumablePickup.offer(player, input, Item.POTION.getName(),
+                    "You pocket another Potion. Nice.");
         } else {
             System.out.println("You push onward through brambles. No shortcuts for the impatient.");
         }
@@ -253,7 +269,10 @@ public class Story {
             }
             System.out.println("The brute's dented pauldron makes a fine souvenir.");
             player.addToStash(Item.DENTED_PAULDRON.getName());
-            System.out.println("Gurg stuffs it into his sack.");
+            player.addToStash(Item.PLATED_GORGET.getName());
+            System.out.println("Gurg stuffs the pauldron and a plated gorget into his sack.");
+            tryRareConsumableDrop(Item.BRUTES_BREW,
+                    "The brute dropped a sloshing flask. \"Brute's Brew,\" Gurg reads. \"Probably fine.\"");
         } else if (c == 2) {
             flags.put("fought_imp", "true");
             Battle impFight = new Battle(player, Enemy.angryImp(), input);
@@ -263,6 +282,10 @@ public class Story {
             }
             System.out.println("Imp essence clings to a jagged shard. Gurg pockets it.");
             player.addToStash(Item.IMP_ESSENCE.getName());
+            player.addToStash(Item.SILVER_STAFF.getName());
+            System.out.println("A Silver Staff leans against a scorched tree. Gurg shrugs and grabs it.");
+            tryRareConsumableDrop(Item.IMP_ASH,
+                    "Imp Ash sifts down from the smoke. Gurg coughs and bags it.");
         } else {
             flags.put("fought_skulk", "true");
             Battle skulkFight = new Battle(player, Enemy.regenSkulk(), input);
@@ -272,6 +295,10 @@ public class Story {
             }
             System.out.println("The skulk leaves sticky residue. Gurg scrapes it into a jar.");
             player.addToStash(Item.STICKY_RESIDUE.getName());
+            player.addToStash(Item.WOUNDWICK_CHARM.getName());
+            System.out.println("A Woundwick Charm dangles from a root. \"Smells like healing,\" Gurg mutters.");
+            tryRareConsumableDrop(Item.SKULK_SALVE,
+                    "He also scoops up Skulk Salve from a puddle. \"Topical!\"");
         }
 
         player.heal(8);
@@ -312,6 +339,10 @@ public class Story {
             return;
         }
         flags.put("fought_spider", "true");
+        player.addToStash(Item.QUILTED_COAT.getName());
+        System.out.println("You peel a Quilted Coat free from the webbing. Gurg nods approvingly.");
+        tryRareConsumableDrop(Item.SPIDER_VENOM_FLASK,
+                "A Spider Venom Flask clinks in the debris. Gurg tucks it on your belt.");
         System.out.println("You brush off the last web strands. Footsteps echo deeper in the cave...");
 
         System.out.println("From the shadows: the Dark Knight of Mild Inconvenience!");

@@ -111,14 +111,23 @@ public class Battle {
 
         if (choice.equals("1")) {
             int variance = rng.nextInt(5) - 2;
-            int raw = Math.max(1, player.getAttack() + variance);
+            int raw = Math.max(1, player.getStrikePower() + variance);
             int dealt = enemy.takeDamage(raw);
-            System.out.println("You strike for " + dealt + " damage!");
+            if (player.mainWeaponUsesDefense()) {
+                System.out.println("You bash with your buckler for " + dealt + " damage!");
+            } else {
+                System.out.println("You strike for " + dealt + " damage!");
+            }
             player.applyOffHandPoison(enemy);
             return true;
         } else if (choice.equals("2")) {
             player.setDefending(true);
-            System.out.println("You raise your guard. Incoming damage will be halved.");
+            int divisor = 2 + player.getDefendDivisorBonus();
+            if (divisor > 2) {
+                System.out.println("You raise your guard. Incoming damage will be divided by " + divisor + ".");
+            } else {
+                System.out.println("You raise your guard. Incoming damage will be halved.");
+            }
             return true;
         } else if (choice.equals("3")) {
             return useItemTurn();

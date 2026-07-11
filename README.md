@@ -47,7 +47,8 @@ Some enemies soft-favor a style (Armored Brute → Knight, Angry Imp → Mage, R
   * **Mage** — **charm 1** + **charm 2** (both apply full bonuses)
 * Everyone also has weapon, armor, and at least one charm slot as usual.
 * Swapped gear goes into Gurg's sack (unlimited storage).
-* **Gurg** the goblin porter joins after the first forest fight. He carries all equipment; you keep at most **3 consumables** on your belt or he eats the extras.
+* **Gurg** the goblin porter joins after the first forest fight. He carries all equipment.
+* You keep at most **3 consumables** on your belt. If it's full when you find or buy one, you can **swap** an item out or leave the new one behind.
 
 ### Gurg starter gifts (after first goblin fight)
 
@@ -69,17 +70,29 @@ Charms are designed to be useful on any class, with stronger payoff when affinit
 ### Consumables
 
 * Using an item **costs your turn** (like Attack or Defend).
-* **Potion** — heal 18 HP. **Throwing Knife** — 8 raw damage.
+* **Shop:** Potion (heal 18), Throwing Knife (8 raw damage), Scroll of Mist (negate next hit).
+* **Loot-only** (rare ~20% encounter drops — sellable, not buyable): Brute's Brew, Imp Ash, Skulk Salve, Spider Venom Flask (poison).
 * Encounters never require a specific consumable; they're for difficulty curve and player choice, not puzzle gating.
+
+### Where items come from
+
+| Item | Shop | Encounter / other |
+|------|------|-------------------|
+| Standard weapons & Leather Vest | Yes | — |
+| Plated Gorget, Quilted Coat, Woundwick Charm, Silver Staff, Spiked Buckler | Yes | Also drops on matching path (gorget/brute, coat/spider, charm/skulk, staff/imp) |
+| Dented Pauldron, Imp Essence, Sticky Residue | Yes | Also drops on matching fork path |
+| Scroll of Mist | Yes | Bandit (rushed path) |
+| Brute's Brew, Imp Ash, Skulk Salve, Spider Venom Flask | — | ~20% chance on matching fork / cave fight |
+| Gurg starter gifts, Shiny Rock | — | Gurg join / !rushed trail only |
 
 ### Story flow (campaign)
 
 1. **Village** — elder supplies, rush the forest, tavern meal, or **equipment shop**.
-2. **Forest** — **Goblin fight first** (Gurg joins + starter gifts); optional Bandit if you rushed; **Shiny Rock** on the trail if you did **not** rush; then a **3-way fork**:
-   * Short path → Armored Brute (Dented Pauldron)
-   * Middle path → Angry Imp (Imp Essence charm)
-   * Long path → Regen Skulk (Sticky Residue charm)
-3. **Cave** — crystal choice, Cave Spider fight, Dark Knight boss.
+2. **Forest** — **Goblin fight first** (Gurg joins + starter gifts); optional Bandit if you rushed (Potion + Scroll of Mist); **Shiny Rock** on the trail if you did **not** rush; then a **3-way fork**:
+   * Short path → Armored Brute (Dented Pauldron, Plated Gorget; rare Brute's Brew)
+   * Middle path → Angry Imp (Imp Essence, Silver Staff; rare Imp Ash)
+   * Long path → Regen Skulk (Sticky Residue, Woundwick Charm; rare Skulk Salve)
+3. **Cave** — crystal choice, Cave Spider fight (Quilted Coat; rare Spider Venom Flask), Dark Knight boss.
 
 Equip fork loot from **Manage inventory** after the fight. Equip **Shiny Rock** in a charm slot for a small victory easter egg. It sells for 5g at the shop.
 
